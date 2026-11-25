@@ -74,12 +74,12 @@ correlated_jes = ['jesAbsolute', 'jesBBEC1', 'jesEC2', 'jesHF', 'jesRelativeBal'
 for j in correlated_jes:
     correlatedSys.extend([j, j + '_v12_', j + '_v15_'])
 
-# BTV POG: Fixed-WP btagcorr is correlated across Run 3 (btaguncorr is uncorrelated per era)
-correlated_btag = ['btagcorr']
+# BTV POG: Fixed-WP btagSFbc_correlated and btagSFlight_correlated (and legacy btagcorr) are correlated across Run 3 (btagSFbc_<era> and btagSFlight_<era> are uncorrelated per era)
+correlated_btag = ['btagcorr', 'btagSFbc_correlated', 'btagSFlight_correlated']
 correlatedSys.extend(correlated_btag)
 
-# TAU POG: DeepTau v2.5 era-independent systematics are correlated across all eras
-correlated_tau = ['tauidjetSystalleras', 'tauidjetHighptsyst', 'tauidjetHighptextrap']
+# TAU POG & Fake Factor: DeepTau v2.5 era-independent systematics and pooled Run 3 fake factor uncertainties are correlated across all eras
+correlated_tau = ['tauidjetSystalleras', 'tauidjetHighptsyst', 'tauidjetHighptextrap', 'tauFFsyst', 'tauFFstat']
 correlatedSys.extend(correlated_tau)
 correlatedSys.extend(['pdf'+str(i) for i in range(1, 101)])
 # MUO POG: Muon momentum scale and ID/Iso/Trg systematic uncertainties correlated across Run 3
@@ -108,7 +108,9 @@ sysForSig = options.sysForSig
 sysForSig.extend(['pdf'+str(i) for i in range(1,101)])
 
 
-years = {'2022': 7980, '2022EE': 26671, '2023': 17794, '2023BPix': 9451, '2024': 109000}
+# CMS_PdmVRun3Analysis.pdf (normtag_PHYSICS.json, Golden JSON, Era B excluded):
+# 2022: 5.02+2.97=7.99, 2022EE: 5.81+17.78+3.09=26.68, 2023: 17.96, 2023BPix: 9.68, 2024: 109.82 fb^-1
+years = {'2022': 7990.0, '2022EE': 26680.0, '2023': 17960.0, '2023BPix': 9680.0, '2024': 109820.0}
 luminosity = years[options.dataYear]
 
 individual_discriminants = { # support regex (allow to avoid ambiguities if many histogram contains same patterns)
@@ -335,8 +337,20 @@ def prepareFile(processes_map, categories_map, root_path, discriminant):
                         raise Exception("The regular expression used for category %r matches more than one histogram: %r and %r" % (category, nominal_name, histograms[category]))
                 histograms[category] = nominal_name
 
-    # Also check if external systematic files exist for tt processes (hdamp, tune), tau energy scale (tes), or lepton scale/smearing
-    for ext_s in ['hdamp', 'tune', 'tes', 'muonscale', 'muonsmear', 'elescale', 'elesmear']:
+    # Also check if external systematic files exist for tt processes (hdamp, tune), tau energy scale (tes), lepton scale/smearing, or JME (jes*, jer, metUnclust)
+    # [JME-03 Option 2] Sub-era specific JES naming (2022, 2022EE, 2023, 2023BPix, 2024)
+    jes_year = str(options.dataYear)
+    ext_jme = [
+        'jesAbsolute', 'jesAbsolute_' + jes_year,
+        'jesBBEC1', 'jesBBEC1_' + jes_year,
+        'jesRelativeBal', 'jesRelativeSample_' + jes_year,
+        'jesFlavorPureGluon', 'jesFlavorPureQuark',
+        'jesFlavorPureCharm', 'jesFlavorPureBottom',
+        'jesEC2', 'jesEC2_' + jes_year,
+        'jesHF', 'jesHF_' + jes_year,
+        'jer', 'metUnclust',
+    ]
+    for ext_s in ['hdamp', 'tune', 'tes', 'muonscale', 'muonsmear', 'elescale', 'elesmear'] + ext_jme:
         target_procs = smTTlist if ext_s in ['hdamp', 'tune'] else [p for p in processes_files if 'data' not in p]
         found_ext = False
         for proc in target_procs:
@@ -349,10 +363,41 @@ def prepareFile(processes_map, categories_map, root_path, discriminant):
                         found_ext = True
                         break
 
+    if any(s.startswith('btagSF') for s in systematics):
+        systematics.discard('btagcorr')
+        systematics.discard('btaguncorr')
+    if 'muid_stat' in systematics or 'muid_syst' in systematics:
+        systematics.discard('muid')
+    if 'muiso_stat' in systematics or 'muiso_syst' in systematics:
+        systematics.discard('muiso')
+    if 'mutrg_stat' in systematics or 'mutrg_syst' in systematics:
+        systematics.discard('mutrg')
+    if 'muonscale' in systematics or 'muonsmear' in systematics:
+        systematics.discard('muonhighscale')
+        systematics.discard('muhighpt')
+    if 'elecid_stat' in systematics or 'elecid_syst' in systematics:
+        systematics.discard('elecid')
+    if 'elecreco_stat' in systematics or 'elecreco_syst' in systematics:
+        systematics.discard('elecreco')
+    # [TAU-01] TAU POG DeepTau2018v2p5VSjet: keep only the orthogonal decomposed sub-sources.
+    #  - inclusive 'tauidjet' (quadrature sum / POG total) double-counts the decomposed sub-sources
+    #  - legacy aliases (tauidjetUncert0/1, tauidjetSystdm*) are exact copies of tauidjetStat1dm*
+    #  - tauidjetHighpt* are 0% variations (analysis uses flag="dm"; high-pT keys equal nominal in all bundled JSONs)
+    if any(s.startswith('tauidjet') and s != 'tauidjet' for s in systematics):
+        systematics.discard('tauidjet')
+    for s in list(systematics):
+        if s.startswith('tauidjetUncert') or s.startswith('tauidjetSystdm') or s.startswith('tauidjetHighpt'):
+            systematics.discard(s)
+    # [TAU-02] 2024_Summer24 provides only DM-binned nom/up/down, routed into tauidjetStat1dm{0,1,10,11}2024 (option A-1).
+    if options.dataYear == '2024':
+        for s in list(systematics):
+            if s.startswith('tauidjet') and not s.startswith('tauidjetStat1dm'):
+                systematics.discard(s)
     print("Found the following systematics in rootfiles: ", systematics)
     if options.sysToAvoid:
         for sysToAvoid in options.sysToAvoid:
-            systematics.remove(sysToAvoid)
+            if sysToAvoid in systematics:
+                systematics.remove(sysToAvoid)
 
     cms_systematics = [CMSNamingConvention(s,options) for s in systematics]
 
@@ -535,13 +580,17 @@ def prepareShapes(backgrounds, signals, discriminant, discriminantName):
             #Lumi corr. https://twiki.cern.ch/twiki/bin/view/CMS/LumiRecommendationsRun3
             if '2022' in options.dataYear:
                 cb.cp().AddSyst(cb, 'lumi_1', 'lnN', ch.SystMap()(1.0138))
-            elif options.dataYear == '2023':
+            elif '2023' in options.dataYear:
                 cb.cp().AddSyst(cb, 'lumi_1', 'lnN', ch.SystMap()(1.0017))
                 cb.cp().AddSyst(cb, 'lumi_2', 'lnN', ch.SystMap()(1.0127))
-            elif options.dataYear == '2024':
+            elif '2024' in options.dataYear:
                 cb.cp().AddSyst(cb, 'lumi_1', 'lnN', ch.SystMap()(1.0020))
                 cb.cp().AddSyst(cb, 'lumi_2', 'lnN', ch.SystMap()(1.0068))
                 cb.cp().AddSyst(cb, 'lumi_3', 'lnN', ch.SystMap()(1.0144))
+            else:
+                msg = f"[ERROR] prepareShapes: Unrecognized options.dataYear='{options.dataYear}' for luminosity uncertainty assignment"
+                print(msg)
+                raise RuntimeError(msg)
 
             # Cross section normalization uncertainties (Run 3 values aligned with AN and references)
             cb.cp().AddSyst(cb, 'xsec_tt', 'lnN', ch.SystMap('process')(['tt'], 1.05)) # Run 3 NNLO+NNLL ~5%
@@ -549,6 +598,16 @@ def prepareShapes(backgrounds, signals, discriminant, discriminantName):
             cb.cp().AddSyst(cb, 'xsec_Other', 'lnN', ch.SystMap('process')(['other'], 1.30)) # W+jets, diboson, DY 30% prior
             # Note: Individual TTX (ttH, ttW, ttZ), vv, dy, wjets are merged into 'other' in Combine;
             # detailed sub-components are granularly separated in plotIt configs.
+
+            # Phase-space extrapolation uncertainty on lepton isolation/ID SFs (CMS TOP-23-008: 0.5% muon, 1.0% electron)
+            if channel == 'muon':
+                cb.cp().AddSyst(cb, 'muExtra', 'lnN', ch.SystMap()(1.005))
+            elif channel == 'electron':
+                cb.cp().AddSyst(cb, 'elExtra', 'lnN', ch.SystMap()(1.01))
+            else:
+                msg = f"[ERROR] prepareShapes: Unrecognized channel='{channel}' for lepton phase-space extrapolation uncertainty"
+                print(msg)
+                raise RuntimeError(msg)
 
             #cb.cp().AddSyst(cb, 'rate_misID', 'rateParam', ch.SystMap('process')(['misID'], 1.0))
             #cb.cp().AddSyst(cb, 'rate_misID_tt', 'rateParam', ch.SystMap('process')(['misID_tt'], 1.0))
@@ -686,7 +745,7 @@ def CMSNamingConvention(syst, options):
             std_syst = j
             break
 
-    if syst in correlatedSys or std_syst in correlatedSys or any(syst.startswith(c) for c in ['pdf', 'mescale', 'renscale', 'facscale']):
+    if syst in correlatedSys or std_syst in correlatedSys or any(syst.startswith(c) for c in ['pdf', 'mescale', 'renscale', 'facscale', 'btagSFbc_', 'btagSFlight_']):
         return std_syst
     elif options.dataYear in syst:
         return syst_year + '_' + syst
