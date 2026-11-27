@@ -50,48 +50,41 @@ def smoothing(hin, hnom):
 
 
 def symmetrize(var, var_opp, nom):
+    if not var or not var_opp or not nom:
+        msg = "[ERROR] symmetrize: received null histogram (var=%r, var_opp=%r, nom=%r)" % (var, var_opp, nom)
+        print(msg)
+        raise ValueError(msg)
 
-    for xbin in range(var.GetNbinsX()):
+    nbins = var.GetNbinsX()
+    if var_opp.GetNbinsX() != nbins or nom.GetNbinsX() != nbins:
+        msg = "[ERROR] symmetrize: bin count mismatch (var=%d, var_opp=%d, nom=%d)" % (
+            nbins, var_opp.GetNbinsX(), nom.GetNbinsX()
+        )
+        print(msg)
+        raise ValueError(msg)
+
+    # Clone `var` so calling symmetrize(hist_up, hist_dn, h_nom) does not
+    # mutate `hist_up` before the subsequent symmetrize(hist_dn, hist_up, h_nom) call.
+    out = var.Clone()
+    out.SetDirectory(0)
+
+    for xbin in range(nbins):
         if xbin == 0: continue #test: skip first bin
-        if nom.GetBinContent(xbin+1) == 0: ratio = 1.
+        b = xbin + 1
+        nom_val = nom.GetBinContent(b)
+        if nom_val <= 0.:
+            continue
+
+        var_val = var.GetBinContent(b)
+        opp_val = var_opp.GetBinContent(b)
+
+        diff = abs(nom_val - var_val) + abs(nom_val - opp_val)
+        half_diff = min(diff / 2., 0.2 * nom_val)
+
+        if var_val > opp_val or (var_val == opp_val and var.GetName().endswith('Up')):
+            out.SetBinContent(b, nom_val + half_diff)
         else:
-            ratio = var.GetBinContent(xbin+1) / nom.GetBinContent(xbin+1)
-            ratio_opp = var_opp.GetBinContent(xbin+1) / nom.GetBinContent(xbin+1)
+            out.SetBinContent(b, nom_val - half_diff)
 
-            #symmetrize only if one-sided smooth1
-            #if (ratio - 1.) * (ratio_opp - 1.) <= 0: continue
-
-            #symmetrize only if stat error is larger than variation, symm4
-            #if (var.GetBinContent(xbin+1) - nom.GetBinContent(xbin+1)) > var.GetBinError(xbin+1) and \
-            #    (var_opp.GetBinContent(xbin+1) - nom.GetBinContent(xbin+1)) > var_opp.GetBinError(xbin+1):
-            #    continue
-
-            #if var.GetBinError(xbin+1) / var.GetBinContent(xbin+1) < 0.1 and \
-            #    var_opp.GetBinError(xbin+1) / var_opp.GetBinContent(xbin+1) < 0.1:
-            #    continue
-
-            ratio_var = 1.
-
-            if var_opp.GetBinContent(xbin+1) > 0: ratio_var = var.GetBinContent(xbin+1) / var_opp.GetBinContent(xbin+1)
-
-            # max diff to 20%
-            #nom_m_var = abs(nom.GetBinContent(xbin+1)-var.GetBinContent(xbin+1))
-            #if nom_m_var / nom.GetBinContent(xbin+1) > 0.2:
-            #    nom_m_var = 0.2 * nom.GetBinContent(xbin+1)
-            #nom_m_var_opp = abs(nom.GetBinContent(xbin+1)-var_opp.GetBinContent(xbin+1))
-            #if nom_m_var_opp / nom.GetBinContent(xbin+1) > 0.2:
-            #    nom_m_var_opp = 0.2 * nom.GetBinContent(xbin+1)
-            #diff = nom_m_var + nom_m_var_opp
-
-            diff = abs(nom.GetBinContent(xbin+1)-var.GetBinContent(xbin+1)) + abs(nom.GetBinContent(xbin+1)-var_opp.GetBinContent(xbin+1))
-
-            if ratio_var > 1.:
-                var.SetBinContent(xbin+1, nom.GetBinContent(xbin+1) + diff/2.)
-                if ratio > 1.2: var.SetBinContent(xbin+1, 1.2 * nom.GetBinContent(xbin+1))
-            else:
-                var.SetBinContent(xbin+1, nom.GetBinContent(xbin+1) - diff/2.)
-                if ratio < 0.8: var.SetBinContent(xbin+1, 0.8 * nom.GetBinContent(xbin+1))
-                if nom.GetBinContent(xbin+1) - diff/2. < 0.: var.SetBinContent(xbin+1, 0)
-
-    return var
+    return out
 

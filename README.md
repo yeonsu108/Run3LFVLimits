@@ -79,7 +79,9 @@ Script by script explanation (some might be slightly outdated or need minor modi
 
 `plotLimitsPerCategory.py` stores limit values inside a json file and makes the plot with limits on signal cross section per jet category and with all jet categories combined
 
-`prepareShapesAndCards.py` based on the TH1 obtained from `gather_th1_for_limits.py`, writes datacards and rootfiles to feed combine (taking care of systematics, rescaling to lumi\*Xsec/Nevent, etc). This code also writes several bash script to derive the limits with combine, perform the pre-approval checks (pulls and impact of systematics), post-fit shapes, ...
+`plot_syst.py` plots systematic shape variations (Up/Down vs Nominal) and ratio curves from Combine shape ROOT files (`TOP_LFV_*_shapes.root`) for signal couplings and background processes. Usage: `python3 plot_syst.py <input_dir> -c <coupling|all> [-p <procs>]`
+
+`prepareShapesAndCards.py` based on the TH1 obtained from DNN evaluation / postprocessing, writes datacards and rootfiles to feed combine (taking care of systematics, auto-discovering external shape files such as `jes*`, `jer`, `metUnclust`, `tes`, `muonscale/smear`, `elescale/smear`, `hdamp`, `tune`, applying BTV POG Wiki naming `btagSFbc_*`/`btagSFlight_*` and Run 3 correlation scheme, rescaling to lumi\*Xsec/Nevent, etc). This code also writes several bash scripts to derive the limits with combine, perform the pre-approval checks (pulls and impact of systematics), post-fit shapes, ...
 
 `printLimitLatexTable.py` print a latex pre-formatted table with limits taken from the json file produced by `plotLimitsPerCategory.py`
 
@@ -100,4 +102,27 @@ One line:
 
 In detail:
 `run_everything_forRun2.sh` read datacards defined as `-p16pre/-p16post/17/17` and generate output folder with merged datacards. Then run limit, pull, impact in the directory
+
+---
+
+## Run 3 Notes (updated 2026-11-25)
+
+For Run 3 (`2022`, `2022EE`, `2023`, `2023BPix`, `2024`), use `run_everything_forRun3_mu.sh`, `run_everything_forRun3_el.sh`, and `prepareRun3Combine.py`. Note that `Run3LFVLimits/` is listed in `NanoAODRun3/.gitignore`, so changes in this directory are not tracked by the `NanoAODRun3` repository.
+
+- **Verified `prepareShapesAndCards.py` flags (single-dash)**:
+  ```bash
+  python3 prepareShapesAndCards.py \
+      -p <postprocessed_dir> \
+      -C <muon|electron> \
+      -o <datacard_dir> \
+      -xsecfile <files.yml> \
+      -dataYear <2022|2022EE|2023|2023BPix|2024> \
+      -applyxsec
+  ```
+- **CMS Object Review & TOP-23-008 updates reflected in `prepareShapesAndCards.py`** (see [`recommendations/Object_Review_TODO.md`](../../recommendations/Object_Review_TODO.md)):
+  - **Luminosity (`XPOG-01`)**: `2023BPix` receives `lumi_1` and `lumi_2`; unrecognized `-dataYear` prints `[ERROR]` and exits.
+  - **Lepton & Tau de-duplication (`EGM-04`, `MUO-03`, `MUO-05`, `TAU-01`, `TAU-07`)**: Unsplit `muid`/`muiso`/`mutrg`/`elecid`/`elecreco` are discarded whenever `*_stat`/`*_syst` variants exist; legacy `muonhighscale`/`muhighpt` are discarded when `muonscale`/`muonsmear` exist; inclusive `tauidjet`, 0%-variation `Highpt*`, and legacy aliases (`Uncert0/1`, `Systdm*`) are discarded so only decomposed `tauidjet*` sources remain (for `2024`, only `Stat1dm{0,1,10,11}2024`); `tauFFstat` and `tauFFsyst` are in `correlatedSys`.
+  - **Lepton phase-space extrapolation (CMS TOP-23-008, added 2026-11-25)**: Correlated `lnN` nuisances `muExtra` (`1.005` for `channel == 'muon'`) and `elExtra` (`1.01` for `channel == 'electron'`) are added in `prepareShapesAndCards.py` when `not options.nosys`.
+  - **JME & BTV**: Run 3 JES uses sub-era names (`2022`, `2022EE`, `2023`, `2023BPix`, `2024`), `jesEC2*`, `jesHF*`, and the 4 `jesFlavorPure*` sources (no `jesFlavorQCD`, no `jesHEM`). Fixed-WP Method 1a b-tagging uses `btagSFbc_correlated`, `btagSFbc_<era>`, `btagSFlight_correlated`, `btagSFlight_<era>`.
+  - **Cross sections**: `xsec_tt` (`1.05`), `xsec_singleTop` (`1.25`), `xsec_Other` (`1.30`).
 
