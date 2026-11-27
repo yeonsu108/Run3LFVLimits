@@ -16,8 +16,8 @@ ROOT.gROOT.SetBatch()
 ROOT.PyConfig.IgnoreCommandLineOptions = True
 sys.argv = tmpargv
 
-cmssw_base = os.environ.get('CMSSW_BASE', os.getcwd())
-base_path = os.path.join(cmssw_base, 'src/UserCode/LFVTOPLimits_v2') if ('CMSSW_BASE' in os.environ and os.path.exists(os.path.join(cmssw_base, 'src/UserCode/LFVTOPLimits_v2'))) else os.getcwd()
+cmssw_base = os.environ['CMSSW_BASE']
+base_path = os.path.join(cmssw_base, 'src/UserCode/LFVTOPLimits_Run3')
 
 parser = argparse.ArgumentParser(description='Create shape datacards ready for combine')
 
