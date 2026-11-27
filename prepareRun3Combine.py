@@ -16,8 +16,8 @@ ROOT.gROOT.SetBatch()
 ROOT.PyConfig.IgnoreCommandLineOptions = True
 sys.argv = tmpargv
 
-cmssw_base = os.environ['CMSSW_BASE']
-base_path = os.path.join(cmssw_base, 'src/UserCode/LFVTOPLimits_v2')
+cmssw_base = os.environ.get('CMSSW_BASE', os.getcwd())
+base_path = os.path.join(cmssw_base, 'src/UserCode/LFVTOPLimits_v2') if ('CMSSW_BASE' in os.environ and os.path.exists(os.path.join(cmssw_base, 'src/UserCode/LFVTOPLimits_v2'))) else os.getcwd()
 
 parser = argparse.ArgumentParser(description='Create shape datacards ready for combine')
 
@@ -34,17 +34,17 @@ options = parser.parse_args()
 years = ['22EE23BPix24']
 signals = ['st_lfv_cs', 'st_lfv_ct', 'st_lfv_cv', 'st_lfv_us', 'st_lfv_ut', 'st_lfv_uv']
 #signals = ['st_lfv_uv'] #for control plots postfit
-if cmssw_base not in options.path_22:
+if not os.path.isabs(options.path_22):
     options.path_22 = os.path.join(base_path, options.path_22)
-if cmssw_base not in options.path_22EE:
+if not os.path.isabs(options.path_22EE):
     options.path_22EE = os.path.join(base_path, options.path_22EE)
-if cmssw_base not in options.path_23:
+if not os.path.isabs(options.path_23):
     options.path_23 = os.path.join(base_path, options.path_23)
-if cmssw_base not in options.path_23BPix:
+if not os.path.isabs(options.path_23BPix):
     options.path_23BPix = os.path.join(base_path, options.path_23BPix)
-if cmssw_base not in options.path_24:
+if not os.path.isabs(options.path_24):
     options.path_24 = os.path.join(base_path, options.path_24)
-if cmssw_base not in options.output:
+if not os.path.isabs(options.output):
     options.output = os.path.join(base_path, options.output)
 
 try:
@@ -118,7 +118,7 @@ combine -M AsymptoticLimits -n {name} {workspace_root} --run blind --rMin -1 --r
         r_range = '20'
         if 'st_lfv_us' in signal: r_range = '1'
         elif 'st_lfv_uv' in signal: r_range = '1'
-        elif 'st_lfv_ut' in signal: r_range = '0.005'
+        elif 'st_lfv_ut' in signal: r_range = '0.05'
         elif 'st_lfv_ct' in signal: r_range = '2'
 
         # Write small script for impacts
