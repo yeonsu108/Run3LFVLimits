@@ -90,7 +90,7 @@
 'hist_TTtoLNu2Q.root':
   type: mc
   pretty-name: 'TTtoLNu2Q'
-  cross-section: 407.4
+  cross-section: 405.75  # 923.6 * 2 * 0.3258 * 0.6742 (13.6 TeV NNLO+NNLL)
   group: Gttlj
   yields-group: '2\ttbar LJ'
   order: 13
@@ -98,7 +98,7 @@
 'hist_TTto2L2Nu.root':
   type: mc
   pretty-name: 'TTTo2L2Nu'
-  cross-section: 98.88
+  cross-section: 98.04  # 923.6 * 0.3258^2 (13.6 TeV NNLO+NNLL)
   group: Gttll
   yields-group: '1\ttbar LL'
   order: 14
@@ -106,7 +106,7 @@
 'hist_TTto4Q.root':
   type: mc
   pretty-name: 'TTto4Q'
-  cross-section: 419.82
+  cross-section: 419.82  # 923.6 * 0.6742^2 (13.6 TeV NNLO+NNLL)
   group: Gttjj
   yields-group: '3\ttbar Had'
   order: 15
@@ -165,7 +165,7 @@
 'hist_TBbarto2Q_s-channel.root':
   type: mc
   pretty-name: 'SingleTops'
-  cross-section: 4.065
+  cross-section: 4.884  # 7.244 * 0.6742 (LHCPhysics 13.6 TeV NNLO)
   group: GSingleT
   yields-group: '5Single Top'
   order: 22
@@ -173,7 +173,7 @@
 'hist_TBbartoLNu_s-channel.root':
   type: mc
   pretty-name: 'SingleTops'
-  cross-section: 2.033
+  cross-section: 2.360  # 7.244 * 0.3258 (LHCPhysics 13.6 TeV NNLO)
   group: GSingleT
   yields-group: '5Single Top'
   order: 23
@@ -181,7 +181,7 @@
 'hist_TbarBto2Q_s-channel.root':
   type: mc
   pretty-name: 'SingleTops'
-  cross-section: 2.55
+  cross-section: 3.057  # 4.534 * 0.6742 (LHCPhysics 13.6 TeV NNLO)
   group: GSingleT
   yields-group: '5Single Top'
   order: 24
@@ -189,7 +189,7 @@
 'hist_TbarBtoLNu_s-channel.root':
   type: mc
   pretty-name: 'SingleTops'
-  cross-section: 1.275
+  cross-section: 1.477  # 4.534 * 0.3258 (LHCPhysics 13.6 TeV NNLO)
   group: GSingleT
   yields-group: '5Single Top'
   order: 25
@@ -197,7 +197,7 @@
 'hist_TBbarQto2Q_t-channel.root':
   type: mc
   pretty-name: 'SingleTops'
-  cross-section: 77.26
+  cross-section: 97.76  # 145.0 * 0.6742 (LHCPhysics 13.6 TeV NNLO)
   group: GSingleT
   yields-group: '5Single Top'
   order: 26
@@ -205,7 +205,7 @@
 'hist_TBbarQtoLNu_t-channel.root':
   type: mc
   pretty-name: 'SingleTops'
-  cross-section: 38.6
+  cross-section: 47.24  # 145.0 * 0.3258 (LHCPhysics 13.6 TeV NNLO)
   group: GSingleT
   yields-group: '5Single Top'
   order: 27
@@ -213,7 +213,7 @@
 'hist_TbarBQto2Q_t-channel.root':
   type: mc
   pretty-name: 'SingleTops'
-  cross-section: 46.73
+  cross-section: 58.79  # 87.2 * 0.6742 (LHCPhysics 13.6 TeV NNLO)
   group: GSingleT
   yields-group: '5Single Top'
   order: 28
@@ -221,7 +221,7 @@
 'hist_TbarBQtoLNu_t-channel.root':
   type: mc
   pretty-name: 'SingleTops'
-  cross-section: 23.34
+  cross-section: 28.41  # 87.2 * 0.3258 (LHCPhysics 13.6 TeV NNLO)
   group: GSingleT
   yields-group: '5Single Top'
   order: 29
@@ -229,7 +229,7 @@
 'hist_TWminusto2L2Nu.root':
   type: mc
   pretty-name: 'SingleTops'
-  cross-section: 4
+  cross-section: 4.665  # 43.95 * 0.3258^2 (LHCPhysics 13.6 TeV NLO+NNLL)
   group: GSingleT
   yields-group: '5Single Top'
   order: 30
@@ -237,7 +237,7 @@
 'hist_TWminusto4Q.root':
   type: mc
   pretty-name: 'SingleTops'
-  cross-section: 16.0
+  cross-section: 19.977  # 43.95 * 0.6742^2 (LHCPhysics 13.6 TeV NLO+NNLL)
   group: GSingleT
   yields-group: '5Single Top'
   order: 31
@@ -245,7 +245,7 @@
 'hist_TWminustoLNu2Q.root':
   type: mc
   pretty-name: 'SingleTops'
-  cross-section: 16.0
+  cross-section: 19.308  # 43.95 * 2 * 0.3258 * 0.6742 (LHCPhysics 13.6 TeV NLO+NNLL)
   group: GSingleT
   yields-group: '5Single Top'
   order: 32
@@ -253,7 +253,7 @@
 'hist_TbarWplusto2L2Nu.root':
   type: mc
   pretty-name: 'SingleTops'
-  cross-section: 4.01
+  cross-section: 4.665  # 43.95 * 0.3258^2 (LHCPhysics 13.6 TeV NLO+NNLL)
   group: GSingleT
   yields-group: '5Single Top'
   order: 33
@@ -261,7 +261,7 @@
 'hist_TbarWplusto4Q.root':
   type: mc
   pretty-name: 'SingleTops'
-  cross-section: 16.02
+  cross-section: 19.977  # 43.95 * 0.6742^2 (LHCPhysics 13.6 TeV NLO+NNLL)
   group: GSingleT
   yields-group: '5Single Top'
   order: 34
@@ -269,7 +269,7 @@
 'hist_TbarWplustoLNu2Q.root':
   type: mc
   pretty-name: 'SingleTops'
-  cross-section: 16.02
+  cross-section: 19.308  # 43.95 * 2 * 0.3258 * 0.6742 (LHCPhysics 13.6 TeV NLO+NNLL)
   group: GSingleT
   yields-group: '5Single Top'
   order: 35
@@ -285,7 +285,7 @@
 'hist_TTZtoQQ.root':
   type: mc
   pretty-name: 'TTZtoQQ'
-  cross-section: 0.6603
+  cross-section: 0.6337
   group: GttV
   yields-group: '7tt+X'
   order: 24
@@ -293,7 +293,7 @@
 'hist_TTHto2B.root':
   type: mc
   pretty-name: 'ttHto2B'
-  cross-section: 0.5742
+  cross-section: 0.3344  # 0.5742 * 0.5824 (BR H->bb)
   group: GttV
   yields-group: '7tt+X'
   order: 36
@@ -301,7 +301,7 @@
 'hist_TTHtoNon2B.root':
   type: mc
   pretty-name: 'ttHtoNon2B'
-  cross-section: 0.5742
+  cross-section: 0.2398  # 0.5742 * 0.4176 (BR H->non-bb)
   group: GttV
   yields-group: '7tt+X'
   order: 37
@@ -354,37 +354,37 @@
   yields-group: '6W+Jets'
   order: 43
 
-'hist_WtoLNu-4Jets_1J.root':
-  type: mc
-  pretty-name: 'WtoLNu'
-  cross-section: 10340.0
-  group: GWJets
-  yields-group: '6W+Jets'
-  order: 43
-
-'hist_WtoLNu-4Jets_2J.root':
-  type: mc
-  pretty-name: 'WtoLNu'
-  cross-section: 3312.0
-  group: GWJets
-  yields-group: '6W+Jets'
-  order: 43
-
-'hist_WtoLNu-4Jets_3J.root':
-  type: mc
-  pretty-name: 'WtoLNu'
-  cross-section: 975.2
-  group: GWJets
-  yields-group: '6W+Jets'
-  order: 43
-
-'hist_WtoLNu-4Jets_4J.root':
-  type: mc
-  pretty-name: 'WtoLNu'
-  cross-section: 464.9
-  group: GWJets
-  yields-group: '6W+Jets'
-  order: 43
+#'hist_WtoLNu-4Jets_1J.root':
+#  type: mc
+#  pretty-name: 'WtoLNu'
+#  cross-section: 10340.0
+#  group: GWJets
+#  yields-group: '6W+Jets'
+#  order: 43
+#
+#'hist_WtoLNu-4Jets_2J.root':
+#  type: mc
+#  pretty-name: 'WtoLNu'
+#  cross-section: 3312.0
+#  group: GWJets
+#  yields-group: '6W+Jets'
+#  order: 43
+#
+#'hist_WtoLNu-4Jets_3J.root':
+#  type: mc
+#  pretty-name: 'WtoLNu'
+#  cross-section: 975.2
+#  group: GWJets
+#  yields-group: '6W+Jets'
+#  order: 43
+#
+#'hist_WtoLNu-4Jets_4J.root':
+#  type: mc
+#  pretty-name: 'WtoLNu'
+#  cross-section: 464.9
+#  group: GWJets
+#  yields-group: '6W+Jets'
+#  order: 43
 
 'hist_QCD_Pt15To20_MuEnriched.root':
   type: mc
@@ -421,7 +421,7 @@
 'hist_QCD_Pt80To120_MuEnriched.root':
   type: mc
   pretty-name: 'QCD'
-  cross-section: 26070.0
+  cross-section: 96070.0
   group: GQCD
   yields-group: '9QCD'
   order: 48

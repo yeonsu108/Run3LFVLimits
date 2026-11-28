@@ -11,7 +11,7 @@ parser.add_argument('-verbose', dest='verbose', type=bool, default=False, help='
 parser.add_argument('-doPlot', dest='doPlot', action='store_true', default=True, help='Do the limit plot or not.')
 parser.add_argument('-category_order', dest='category_order', nargs='+', default=['b2j3', 'b2j4', 'b3j3', 'b3j4', 'b4j4', 'all'], help='Bin order in the limit plot, names must be the same then in the combine rootfile: e.g. higgsCombine*_b3j3*.root.')
 parser.add_argument('-bin_labels', dest='category_labels', nargs='+', default=['b2j3', 'b2j4', 'b3j3', 'b3j4', 'b4j4', 'all'], help='Use this option if you want to modify the x-axis labels. Must be same order and length then -category_order argument.')
-parser.add_argument('-unblind', dest='unblind', action='store_true', default=True, help='Display or not the observed limit.')
+parser.add_argument('-unblind', '--unblind', dest='unblind', action='store_true', default=False, help='Display or not the observed limit. Disabled by default.')
 parser.add_argument('-lumi', dest='lumi', type=str, default='41.5', help='Luminosity to display on the plot.')
 parser.add_argument('-printlimits', dest='printlimits', action='store_true', default=False, help='Print b2j3 and b2j4 to check run2 combination')
 parser.add_argument('-pas', dest='pas', type=bool, default=False, help='To present Preliminary label')
@@ -57,12 +57,19 @@ def getLimitsFromFile(input_file):
     two_sigma = data.setdefault('two_sigma', [0, 0])
 
     limit = f.Get('limit')
+    if not limit:
+        raise RuntimeError("[ERROR] 'limit' tree not found in '%s'." % input_file)
 
     limit.GetEntry(2)
     data['expected'] = limit.limit
 
-    limit.GetEntry(5)
-    data['observed'] = limit.limit
+    if options.unblind:
+        if limit.GetEntries() < 6:
+            raise RuntimeError("[ERROR] Observed limit entry (index 5) missing in '%s' (entries=%d)." % (input_file, limit.GetEntries()))
+        limit.GetEntry(5)
+        data['observed'] = limit.limit
+    else:
+        data['observed'] = data['expected']
 
     limit.GetEntry(4)
     two_sigma[1] = limit.limit
@@ -155,10 +162,9 @@ def plot_limits(signal_name, limit_dict, legend_position=[0.5, 0.75, 0.9, 0.91])
             expected_lines[category] = ROOT.TLine(xlow, categ_limits['expected'], xup, categ_limits['expected'])
             expected_lines[category].SetLineStyle(2)
             expected_lines[category].SetLineWidth(2)
-            observed_lines[category] = ROOT.TLine(xlow, categ_limits['observed'], xup, categ_limits['observed'])
-            observed_lines[category].SetLineWidth(3)
-            if not options.unblind:
-                observed_lines[category].SetLineColorAlpha(ROOT.kWhite, 0)
+            if options.unblind:
+                observed_lines[category] = ROOT.TLine(xlow, categ_limits['observed'], xup, categ_limits['observed'])
+                observed_lines[category].SetLineWidth(3)
             one_sigma_rectangles[category] = ROOT.TPolyLine(4, array('d', [xlow, xup, xup, xlow]), array('d',[one_sigma_down, one_sigma_down, one_sigma_up, one_sigma_up] ))
             one_sigma_rectangles[category].SetFillColor(3)
             one_sigma_rectangles[category].SetLineColor(3)
@@ -170,7 +176,8 @@ def plot_limits(signal_name, limit_dict, legend_position=[0.5, 0.75, 0.9, 0.91])
             two_sigma_rectangles[category].Draw('f same')
             one_sigma_rectangles[category].Draw('f same')
             expected_lines[category].Draw('same')
-            observed_lines[category].Draw('same')
+            if options.unblind:
+                observed_lines[category].Draw('same')
             if two_sigma_up > y_max: y_max = two_sigma_up
             if two_sigma_down < y_min: y_min = two_sigma_down
     #if doLogy: yAxis.SetRangeUser(two_sigma_down, two_sigma_up+300*two_sigma_up)
@@ -183,10 +190,12 @@ def plot_limits(signal_name, limit_dict, legend_position=[0.5, 0.75, 0.9, 0.91])
     legend.SetFillColor(ROOT.kWhite)
     legend.SetLineColor(ROOT.kWhite)
     legend.SetShadowColor(ROOT.kWhite)
-    legend.AddEntry(expected_lines[limit_dict.keys()[0]], 'Expected', 'l')
-    legend.AddEntry(one_sigma_rectangles[limit_dict.keys()[0]], 'Expected #pm 1 std. dev.', 'f')
-    legend.AddEntry(two_sigma_rectangles[limit_dict.keys()[0]], 'Expected #pm 2 std. dev.', 'f')
-    legend.AddEntry(observed_lines[limit_dict.keys()[0]], 'Observed', 'l')
+    first_cat = list(limit_dict.keys())[0]
+    legend.AddEntry(expected_lines[first_cat], 'Expected', 'l')
+    legend.AddEntry(one_sigma_rectangles[first_cat], 'Expected #pm 1 std. dev.', 'f')
+    legend.AddEntry(two_sigma_rectangles[first_cat], 'Expected #pm 2 std. dev.', 'f')
+    if options.unblind:
+        legend.AddEntry(observed_lines[first_cat], 'Observed', 'l')
     legend.Draw('same')
     add_labels(canvas, signal_name)
     th1_for_canvas_layout.Draw('sameaxis')#reprint ticks on top of rectangles

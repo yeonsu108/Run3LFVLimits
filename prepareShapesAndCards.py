@@ -51,6 +51,7 @@ parser.add_argument('--sysForSMtt', action='store', dest='sysForSMtt', nargs='+'
 parser.add_argument('--sysForSig', action='store', dest='sysForSig', nargs='+', default=['isr','fsr','mescale','renscale','facscale'], help='Systematics affecting Signals (must be common with SMtt)')
 parser.add_argument('--correlatedSys', action='store', dest='correlatedSys', nargs='+', default=['pu', 'isr', 'fsr', 'pdfalphas', 'mescale', 'renscale', 'facscale', 'tune', 'hdamp', 'toppt'], help='Systematics that are correlated accross years. NB: cross section unc are added by hand at the end of this script, go there to change correlation for them.')
 parser.add_argument('-dataYear' , action='store', dest='dataYear', type=str, default='2024', help='Which year were the data taken? This has to be added in datacard entries in view of combination (avoid considering e.g. correlated lumi uncertainty accross years)')
+parser.add_argument('--unblind', action='store_true', dest='unblind', default=False, help='Unblind observed data results (limits, NLL scan, impacts, postfit). Disabled by default.')
 
 options = parser.parse_args()
 
@@ -650,6 +651,7 @@ def prepareShapes(backgrounds, signals, discriminant, discriminantName):
         output_dir = os.path.join(options.output, '%s' % (signal))
         if not os.path.exists(output_dir):
             os.makedirs(output_dir)
+        rel_root = os.path.relpath(os.path.abspath(os.getcwd()), os.path.abspath(output_dir))
 
         fake_mass = '125'
 
@@ -659,21 +661,23 @@ def prepareShapes(backgrounds, signals, discriminant, discriminantName):
 
         # Write small script to compute the limit
         workspace_file = os.path.basename(os.path.join(output_dir, output_prefix + '_combine_workspace.root'))
+        blind_opt = '' if options.unblind else '--run blind '
+        toy_opt = '' if options.unblind else '-t -1 '
         script = """#! /bin/bash
 
 text2workspace.py {datacard} -m {fake_mass} -o {workspace_root}
 
 # Run limit
 
-echo combine -M AsymptoticLimits -n {name} {workspace_root} --run blind #-v +2
-combine -M AsymptoticLimits -n {name} {workspace_root} --run blind --rMin -1 --rMax 1 --rAbsAcc 0.0000005 --cminDefaultMinimizerStrategy 0 #-v +2
+echo combine -M AsymptoticLimits -n {name} {workspace_root} {blind_opt}#-v +2
+combine -M AsymptoticLimits -n {name} {workspace_root} {blind_opt}--rMin -1 --rMax 1 --rAbsAcc 0.0000005 --cminDefaultMinimizerStrategy 0 #-v +2
 #combine -M AsymptoticLimits -n {name} {workspace_root} --rMin -1 --rMax 1 --rAbsAcc 0.0000005 --cminDefaultMinimizerStrategy 0 #-v +2
 #combine -M AsymptoticLimits -n {name} {workspace_root} --rMin -1 --rMax 1 --rAbsAcc 0.0000005 --cminDefaultMinimizerStrategy 0 --setParameters rate_misID=1.,rate_misID_tt=1. --setParameterRanges rate_misID=0.,2.:rate_misID_tt=0.,2. #-v +2
 #combine -H AsymptoticLimits -M HybridNew -n {name} {workspace_root} --LHCmode LHC-limits --expectedFromGrid 0.5 #for ecpected, use 0.84 and 0.16
 
-combine -M MultiDimFit {name}_combine_workspace.root -n .NLLScan --rMin -0.5 --rMax 0.5 --algo grid --points 200
-python3 ../../plot1DScan.py higgsCombine.NLLScan.MultiDimFit.mH120.root -o single_scan_{year}_{signal}
-""".format(workspace_root=workspace_file, datacard=os.path.basename(datacard), name=output_prefix, fake_mass=fake_mass, year=options.dataYear, signal=signal, systematics=(0 if options.nosys else 1))
+combine -M MultiDimFit {name}_combine_workspace.root -n .NLLScan {toy_opt}--rMin -0.5 --rMax 0.5 --algo grid --points 200
+python3 {rel_root}/plot1DScan.py higgsCombine.NLLScan.MultiDimFit.mH120.root -o single_scan_{year}_{signal}
+""".format(workspace_root=workspace_file, datacard=os.path.basename(datacard), name=output_prefix, fake_mass=fake_mass, year=options.dataYear, signal=signal, systematics=(0 if options.nosys else 1), blind_opt=blind_opt, toy_opt=toy_opt, rel_root=rel_root)
         script_file = os.path.join(output_dir, output_prefix + '_run_limits.sh')
         with open(script_file, 'w') as f:
             f.write(script)
@@ -683,7 +687,8 @@ python3 ../../plot1DScan.py higgsCombine.NLLScan.MultiDimFit.mH120.root -o singl
 
 
         # Write small script for impacts
-        script = """#! /bin/bash
+        if options.unblind:
+            script = """#! /bin/bash
 
 # Run impacts
 combineTool.py -M FastScan -w {name}_combine_workspace.root:w -o {name}_{year}_nll
@@ -697,16 +702,15 @@ combineTool.py -M Impacts -d {name}_combine_workspace.root -m 125 --doInitialFit
 combineTool.py -M Impacts -d {name}_combine_workspace.root -m 125 --doFits --rMin -20 --rMax 20 --parallel 50
 combineTool.py -M Impacts -d {name}_combine_workspace.root -m 125 -o {name}_{year}_impacts.json --rMin -20 --rMax 20
 plotImpacts.py -i {name}_{year}_impacts.json -o {name}_{year}_impacts --per-page 50
+""".format(workspace_root=workspace_file, datacard=os.path.basename(datacard), name=output_prefix, year=options.dataYear, fake_mass=fake_mass, systematics=(0 if options.nosys else 1))
+        else:
+            script = """#! /bin/bash
 
-#combineTool.py -M Impacts -d {name}_combine_workspace.root -m 125 --doInitialFit --rMin -20 --rMax 20 -t -1 --setParameters rate_misID=1.,rate_misID_tt=1. --setParameterRanges rate_misID=0.,2.:rate_misID_tt=0.,2.
-#combineTool.py -M Impacts -d {name}_combine_workspace.root -m 125 --doFits --rMin -20 --rMax 20 -t -1 --parallel 50 --setParameters rate_misID=1.,rate_misID_tt=1. --setParameterRanges rate_misID=0.,2.:rate_misID_tt=0.,2.
-#combineTool.py -M Impacts -d {name}_combine_workspace.root -m 125 -o {name}_{year}_expected_impacts.json --rMin -20 --rMax 20 -t -1
-#plotImpacts.py -i {name}_{year}_expected_impacts.json -o {name}_{year}_expected_impacts --per-page 50
-#
-#combineTool.py -M Impacts -d {name}_combine_workspace.root -m 125 --doInitialFit --rMin -20 --rMax 20 --setParameters rate_misID=1.,rate_misID_tt=1. --setParameterRanges rate_misID=0.,2.:rate_misID_tt=0.,2.
-#combineTool.py -M Impacts -d {name}_combine_workspace.root -m 125 --doFits --rMin -20 --rMax 20 --parallel 50 --setParameters rate_misID=1.,rate_misID_tt=1. --setParameterRanges rate_misID=0.,2.:rate_misID_tt=0.,2.
-#combineTool.py -M Impacts -d {name}_combine_workspace.root -m 125 -o {name}_{year}_impacts.json --rMin -20 --rMax 20
-#plotImpacts.py -i {name}_{year}_impacts.json -o {name}_{year}_impacts --per-page 50
+# Run expected impacts (blinded)
+combineTool.py -M Impacts -d {name}_combine_workspace.root -m 125 --doInitialFit --rMin -20 --rMax 20 -t -1
+combineTool.py -M Impacts -d {name}_combine_workspace.root -m 125 --doFits --rMin -20 --rMax 20 -t -1 --parallel 50
+combineTool.py -M Impacts -d {name}_combine_workspace.root -m 125 -o {name}_{year}_expected_impacts.json --rMin -20 --rMax 20 -t -1
+plotImpacts.py -i {name}_{year}_expected_impacts.json -o {name}_{year}_expected_impacts --per-page 50
 """.format(workspace_root=workspace_file, datacard=os.path.basename(datacard), name=output_prefix, year=options.dataYear, fake_mass=fake_mass, systematics=(0 if options.nosys else 1))
         script_file = os.path.join(output_dir, output_prefix + '_run_impacts.sh')
         with open(script_file, 'w') as f:
@@ -716,18 +720,25 @@ plotImpacts.py -i {name}_{year}_impacts.json -o {name}_{year}_impacts --per-page
         os.chmod(script_file, st.st_mode | stat.S_IEXEC)
 
         # Write small script for postfit shapes
-        script = """#! /bin/bash
+        if options.unblind:
+            script = """#! /bin/bash
 
 # Run postfit
 echo combine -M FitDiagnostics {datacard} -n _{name}_postfit --saveNormalizations --saveShapes --saveWithUncertainties --preFitValue 0 --rMin -20 --rMax 20 -v 1
 combine -M FitDiagnostics {datacard} -n _{name}_postfit --saveNormalizations --saveShapes --saveWithUncertainties --preFitValue 0 --rMin -20 --rMax 20 -v 1 #--plots
 PostFitShapesFromWorkspace -w {name}_combine_workspace.root -d {datacard} -o postfit_shapes_{name}.root -f fitDiagnostics_{name}_postfit.root:fit_b --postfit --sampling
-python3 ../../convertPostfitShapesForPlotIt.py -i postfit_shapes_{name}.root
-../../plotIt/plotIt -o postfit_shapes_TOP_LFV_forPlotIt ../../plotIt/configs/TOP-22-011/postfit_config_{year}.yml -y --allSig --selectSig {signal}
+python3 {rel_root}/convertPostfitShapesForPlotIt.py -i postfit_shapes_{name}.root
+{rel_root}/plotIt/plotIt -o postfit_shapes_TOP_LFV_forPlotIt {rel_root}/plotIt/configs/TOP-22-011/postfit_config_{year}.yml -y --allSig --selectSig {signal}
 cd postfit_shapes_TOP_LFV_forPlotIt
 mv DNN_logx_logy.pdf DNN_{signal}_{year}_logx_logy.pdf
 mv DNN_logx_logy.png DNN_{signal}_{year}_logx_logy.png
-""".format(workspace_root=workspace_file, datacard=os.path.basename(datacard), name=output_prefix, fake_mass=fake_mass, systematics=(0 if options.nosys else 1), year=options.dataYear, signal=signal)
+""".format(workspace_root=workspace_file, datacard=os.path.basename(datacard), name=output_prefix, fake_mass=fake_mass, systematics=(0 if options.nosys else 1), year=options.dataYear, signal=signal, rel_root=rel_root)
+        else:
+            script = """#! /bin/bash
+
+echo "[INFO] Blinded mode (--unblind not set); skipping observed FitDiagnostics postfit for {name}."
+exit 0
+""".format(name=output_prefix)
         script_file = os.path.join(output_dir, output_prefix + '_run_postfit.sh')
         with open(script_file, 'w') as f:
             f.write(script)

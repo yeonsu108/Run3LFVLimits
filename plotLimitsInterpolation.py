@@ -10,12 +10,12 @@ gROOT.ProcessLine(".x setTDRStyle.C")
 
 parser = argparse.ArgumentParser(description='Store limits inside a json file and plot them if required (one bin per category).')
 parser.add_argument('-limitfolder', dest='limitfolder', default='./datacards', type=str, help='Folder where ct and ut combine output folders are stored')
-parser.add_argument('--unblind', dest='unblind', action='store_true', default=True, help='Display or not the observed limit.')
+parser.add_argument('--unblind', dest='unblind', action='store_true', default=False, help='Display or not the observed limit. Disabled by default.')
 parser.add_argument('--lumi', dest='lumi', type=str, default='138', help='Luminosity to display on the plot.')
 parser.add_argument('--pas', dest='pas', type=bool, default=True, help='To present Preliminary label')
 
 options = parser.parse_args()
-print options.limitfolder
+print(options.limitfolder)
 
 postfix = ''
 
@@ -67,12 +67,14 @@ for signal_lorentz in signal_lorentz_dict:
     y_br_one_up[signal_lorentz], y_br_one_dn[signal_lorentz] = array( 'd' ), array( 'd' )
 
     ut_exp[signal_lorentz] = ut_limits[""]['expected']
-    ut_obs[signal_lorentz] = ut_limits[""]['observed']
+    if options.unblind:
+        ut_obs[signal_lorentz] = ut_limits[""]['observed']
     ut_one_up[signal_lorentz] = ut_limits[""]['one_sigma'][1]
     ut_one_dn[signal_lorentz] = ut_limits[""]['one_sigma'][0]
 
     ct_exp[signal_lorentz] = ct_limits[""]['expected']
-    ct_obs[signal_lorentz] = ct_limits[""]['observed']
+    if options.unblind:
+        ct_obs[signal_lorentz] = ct_limits[""]['observed']
     ct_one_up[signal_lorentz] = ct_limits[""]['one_sigma'][1]
     ct_one_dn[signal_lorentz] = ct_limits[""]['one_sigma'][0]
 
@@ -81,7 +83,7 @@ def coupl(ut_limit, ct_limit, pos, arrX, arrY, to_print):
         coupling = sqrt(ct_limit * (1 - pow(pos, 2)/ut_limit))
         arrX.append(pos)
         arrY.append(coupling)
-        if to_print: print pos, ' : coupling -> ', coupling
+        if to_print: print(pos, ' : coupling -> ', coupling)
 
 def br(op, ut_limit, ct_limit, pos, arrX, arrY, to_print):
     if pow(pos, 2) <= ut_limit:
@@ -92,8 +94,8 @@ def br(op, ut_limit, ct_limit, pos, arrX, arrY, to_print):
         #arrY.append(np.around(br_y, decimals=5))
         arrX.append(br_x)
         arrY.append(br_y)
-        #if to_print: print pos, ' : br -> ', 10**-6 * br_x, 10**-6 * br_y
-        if to_print: print pos, op, ' : br -> ', br_x, br_y
+        #if to_print: print(pos, ' : br -> ', 10**-6 * br_x, 10**-6 * br_y)
+        if to_print: print(pos, op, ' : br -> ', br_x, br_y)
 
 
 for i in range(200000):
@@ -117,11 +119,13 @@ for i in range(200000):
     #if (x_pos * 400).is_integer(): to_print = True
 
     for signal_lorentz in signal_lorentz_dict:
-        coupl(ut_obs[signal_lorentz], ct_obs[signal_lorentz], x_pos, x_coup_obs[signal_lorentz], y_coup_obs[signal_lorentz], to_print)
+        if options.unblind:
+            coupl(ut_obs[signal_lorentz], ct_obs[signal_lorentz], x_pos, x_coup_obs[signal_lorentz], y_coup_obs[signal_lorentz], to_print)
         coupl(ut_one_up[signal_lorentz], ct_one_up[signal_lorentz], x_pos, x_coup_one_up[signal_lorentz], y_coup_one_up[signal_lorentz], to_print)
         coupl(ut_one_dn[signal_lorentz], ct_one_dn[signal_lorentz], x_pos, x_coup_one_dn[signal_lorentz], y_coup_one_dn[signal_lorentz], to_print)
 
-        br('u'+signal_lorentz, ut_obs[signal_lorentz], ct_obs[signal_lorentz], x_pos, x_br_obs[signal_lorentz], y_br_obs[signal_lorentz], to_print)
+        if options.unblind:
+            br('u'+signal_lorentz, ut_obs[signal_lorentz], ct_obs[signal_lorentz], x_pos, x_br_obs[signal_lorentz], y_br_obs[signal_lorentz], to_print)
         br('u'+signal_lorentz, ut_one_up[signal_lorentz], ct_one_up[signal_lorentz], x_pos, x_br_one_up[signal_lorentz], y_br_one_up[signal_lorentz], to_print)
         br('u'+signal_lorentz, ut_one_dn[signal_lorentz], ct_one_dn[signal_lorentz], x_pos, x_br_one_dn[signal_lorentz], y_br_one_dn[signal_lorentz], to_print)
 
@@ -149,11 +153,12 @@ p1 = c1.DrawFrame(0, 0.002, 0.3, 1.4)
 # Create TGraph
 for signal_lorentz in signal_lorentz_dict:
     g_coup_exp[signal_lorentz] = TGraph(len(x_coup_exp[signal_lorentz]), x_coup_exp[signal_lorentz], y_coup_exp[signal_lorentz])
-    g_coup_obs[signal_lorentz] = TGraph(len(x_coup_obs[signal_lorentz]), x_coup_obs[signal_lorentz], y_coup_obs[signal_lorentz])
-    print 'ut obs Wilson ',  x_coup_obs[signal_lorentz][-1], 'ct obs kappa', y_coup_obs[signal_lorentz][0]
-    print 'ut exp Wilson ',  x_coup_exp[signal_lorentz][-1], 'ct exp kappa', y_coup_exp[signal_lorentz][0]
-    print 'ut exp +1sig Wilson ',  x_coup_one_up[signal_lorentz][-1], 'ct exp kappa', y_coup_one_up[signal_lorentz][0]
-    print 'ut exp -1sig Wilson ',  x_coup_one_dn[signal_lorentz][-1], 'ct exp kappa', y_coup_one_dn[signal_lorentz][0]
+    if options.unblind:
+        g_coup_obs[signal_lorentz] = TGraph(len(x_coup_obs[signal_lorentz]), x_coup_obs[signal_lorentz], y_coup_obs[signal_lorentz])
+        print('ut obs Wilson ',  x_coup_obs[signal_lorentz][-1], 'ct obs kappa', y_coup_obs[signal_lorentz][0])
+    print('ut exp Wilson ',  x_coup_exp[signal_lorentz][-1], 'ct exp kappa', y_coup_exp[signal_lorentz][0])
+    print('ut exp +1sig Wilson ',  x_coup_one_up[signal_lorentz][-1], 'ct exp kappa', y_coup_one_up[signal_lorentz][0])
+    print('ut exp -1sig Wilson ',  x_coup_one_dn[signal_lorentz][-1], 'ct exp kappa', y_coup_one_dn[signal_lorentz][0])
 
     g_coup_one_band[signal_lorentz] = TGraph(len(x_coup_one_up[signal_lorentz])+len(x_coup_one_dn[signal_lorentz]))
     for i in range(len(x_coup_one_up[signal_lorentz])):
@@ -166,10 +171,9 @@ for signal_lorentz in signal_lorentz_dict:
     g_coup_exp[signal_lorentz].SetLineColor(signal_lorentz_dict[signal_lorentz])
     g_coup_exp[signal_lorentz].SetLineWidth(3)
     g_coup_exp[signal_lorentz].SetLineStyle(2)
-    g_coup_obs[signal_lorentz].SetLineColor(signal_lorentz_dict[signal_lorentz])
-    g_coup_obs[signal_lorentz].SetLineWidth(3)
-    if not options.unblind:
-        g_coup_obs[signal_lorentz].SetLineColorAlpha(kRed, 0.0);
+    if options.unblind:
+        g_coup_obs[signal_lorentz].SetLineColor(signal_lorentz_dict[signal_lorentz])
+        g_coup_obs[signal_lorentz].SetLineWidth(3)
     g_coup_one_band[signal_lorentz].SetFillColorAlpha(signal_lorentz_dict[signal_lorentz], 0.3)
     g_coup_one_band[signal_lorentz].SetLineWidth(0)
 
@@ -213,7 +217,10 @@ latexLabel.DrawLatex(1.248 * margin_left, 0.865, "CMS")
 latexLabel.SetTextFont(62)
 latexLabel.SetTextSize(0.6 * c1.GetTopMargin())
 #latexLabel.DrawLatex(0.57, 0.88, "CLFV    Exp #pm 1#sigma   Obs")
-latexLabel.DrawLatex(0.57, 0.88, "CLFV   68% exp.   Obs.")
+if options.unblind:
+    latexLabel.DrawLatex(0.57, 0.88, "CLFV   68% exp.   Obs.")
+else:
+    latexLabel.DrawLatex(0.57, 0.88, "CLFV   68% exp.")
 latexLabel.SetTextFont(42)
 latexLabel.DrawLatex(0.57, 0.84, "Scalar")
 latexLabel.DrawLatex(0.57, 0.80, "Vector")
@@ -229,8 +236,12 @@ latexLabel.Clear()
 
 
 # Legend
-legend = TLegend(0.7, 0.75, 0.94, 0.87)
-legend.SetNColumns(2)
+if options.unblind:
+    legend = TLegend(0.7, 0.75, 0.94, 0.87)
+    legend.SetNColumns(2)
+else:
+    legend = TLegend(0.7, 0.75, 0.82, 0.87)
+    legend.SetNColumns(1)
 legend.SetColumnSeparation(0.05)
 legend.SetMargin(1.0)
 legend.SetTextFont(42)
@@ -241,14 +252,16 @@ legend.SetLineColor(kWhite)
 for signal_lorentz in signal_lorentz_dict:
 
     g_coup_one_band[signal_lorentz].Draw("f same")
-    g_coup_obs[signal_lorentz].Draw("c same")
+    if options.unblind:
+        g_coup_obs[signal_lorentz].Draw("c same")
     g_coup_exp[signal_lorentz].Draw("c same")
 
     g_coup_one_band[signal_lorentz].SetLineColorAlpha(signal_lorentz_dict[signal_lorentz], 1.0)
     g_coup_one_band[signal_lorentz].SetLineStyle(2)
     g_coup_one_band[signal_lorentz].SetLineWidth(2)
     legend.AddEntry(g_coup_one_band[signal_lorentz], '.', 'lf')
-    legend.AddEntry(g_coup_obs[signal_lorentz], '.', 'l')
+    if options.unblind:
+        legend.AddEntry(g_coup_obs[signal_lorentz], '.', 'l')
 
 gPad.RedrawAxis();
 legend.Draw('same')
@@ -280,7 +293,8 @@ p2 = c2.DrawFrame(0, 0.001, 0.27, 4.7)
 # Create TGraph
 for signal_lorentz in signal_lorentz_dict:
     g_br_exp[signal_lorentz] = TGraph(len(x_br_exp[signal_lorentz]), x_br_exp[signal_lorentz], y_br_exp[signal_lorentz])
-    g_br_obs[signal_lorentz] = TGraph(len(x_br_obs[signal_lorentz]), x_br_obs[signal_lorentz], y_br_obs[signal_lorentz])
+    if options.unblind:
+        g_br_obs[signal_lorentz] = TGraph(len(x_br_obs[signal_lorentz]), x_br_obs[signal_lorentz], y_br_obs[signal_lorentz])
 
     g_br_one_band[signal_lorentz] = TGraph(len(x_br_one_up[signal_lorentz])+len(x_br_one_dn[signal_lorentz]))
     for i in range(len(x_br_one_up[signal_lorentz])):
@@ -293,10 +307,9 @@ for signal_lorentz in signal_lorentz_dict:
     g_br_exp[signal_lorentz].SetLineColor(signal_lorentz_dict[signal_lorentz])
     g_br_exp[signal_lorentz].SetLineWidth(3)
     g_br_exp[signal_lorentz].SetLineStyle(2)
-    g_br_obs[signal_lorentz].SetLineColor(signal_lorentz_dict[signal_lorentz])
-    g_br_obs[signal_lorentz].SetLineWidth(3)
-    if not options.unblind:
-        g_br_obs[signal_lorentz].SetLineColorAlpha(kRed, 0.0);
+    if options.unblind:
+        g_br_obs[signal_lorentz].SetLineColor(signal_lorentz_dict[signal_lorentz])
+        g_br_obs[signal_lorentz].SetLineWidth(3)
     g_br_one_band[signal_lorentz].SetFillColorAlpha(signal_lorentz_dict[signal_lorentz], 0.3)
     g_br_one_band[signal_lorentz].SetLineWidth(0)
 
@@ -340,7 +353,10 @@ latexLabel.DrawLatex(1.248 * margin_left, 0.865, "CMS")
 latexLabel.SetTextFont(62)
 latexLabel.SetTextSize(0.6 * c1.GetTopMargin())
 #latexLabel.DrawLatex(0.57, 0.88, "CLFV    Exp #pm 1#sigma   Obs")
-latexLabel.DrawLatex(0.57, 0.88, "CLFV   68% exp.   Obs.")
+if options.unblind:
+    latexLabel.DrawLatex(0.57, 0.88, "CLFV   68% exp.   Obs.")
+else:
+    latexLabel.DrawLatex(0.57, 0.88, "CLFV   68% exp.")
 latexLabel.SetTextFont(42)
 latexLabel.DrawLatex(0.57, 0.84, "Scalar")
 latexLabel.DrawLatex(0.57, 0.80, "Vector")
@@ -357,6 +373,7 @@ latexLabel.Clear()
 
 # Legend
 legend.Clear()
+legend.SetNColumns(2 if options.unblind else 1)
 legend.SetColumnSeparation(0.05)
 legend.SetMargin(1.0)
 legend.SetTextFont(42)
@@ -367,14 +384,16 @@ legend.SetLineColor(kWhite)
 for signal_lorentz in signal_lorentz_dict:
 
     g_br_one_band[signal_lorentz].Draw("f same")
-    g_br_obs[signal_lorentz].Draw("c same")
+    if options.unblind:
+        g_br_obs[signal_lorentz].Draw("c same")
     g_br_exp[signal_lorentz].Draw("c same")
 
     g_br_one_band[signal_lorentz].SetLineColorAlpha(signal_lorentz_dict[signal_lorentz], 1.0)
     g_br_one_band[signal_lorentz].SetLineStyle(2)
     g_br_one_band[signal_lorentz].SetLineWidth(2)
     legend.AddEntry(g_br_one_band[signal_lorentz], '.', 'lf')
-    legend.AddEntry(g_br_obs[signal_lorentz], '.', 'l')
+    if options.unblind:
+        legend.AddEntry(g_br_obs[signal_lorentz], '.', 'l')
 
 gPad.RedrawAxis();
 legend.Draw('same')
