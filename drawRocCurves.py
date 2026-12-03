@@ -103,7 +103,7 @@ for coupling in couplings:
         latexLabel.SetNDC()
         #Lumi
         latexLabel.SetTextFont(62) # helvetica
-        latexLabel.DrawLatex(0.72, 0.96, '137 fb^{-1} (13 TeV)')
+        latexLabel.DrawLatex(0.72, 0.96, '172 fb^{-1} (13.6 TeV)')
         #CMS
         latexLabel.SetTextFont(62) # helvetica bold face
         latexLabel.SetTextSize(1.00 * canvas.GetTopMargin())

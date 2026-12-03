@@ -302,7 +302,7 @@ def find_btv_data_dir():
     """Locate LFVAnalyzer/data/BTV relative to this script or CWD."""
     script_dir = os.path.dirname(os.path.abspath(__file__))
     candidates = [
-        os.path.abspath(os.path.join(script_dir, "..", "LFVAnalyzer", "data", "BTV")),
+        os.path.abspath(os.path.join(script_dir, "../../../../", "LFVAnalyzer", "data", "BTV")),
         os.path.abspath(os.path.join("NanoAODRun3", "LFVAnalyzer", "data", "BTV")),
         os.path.abspath(os.path.join("LFVAnalyzer", "data", "BTV")),
     ]

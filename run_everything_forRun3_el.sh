@@ -1,5 +1,5 @@
-dnnpath=~/github/anti_NanoAODRun3/DNN/DNN_1111_v1.1/electron/
-datacardPrefix=datacards_1111_v1.1_el
+dnnpath=~/github/anti_NanoAODRun3/DNN/DNN_1111_tauff_v1.1/electron/
+datacardPrefix=datacards_1111_tauff_v1.1_el
 outDir=${datacardPrefix}
 logDir=${outDir}/logs
 mkdir -p ${outDir} ${logDir}

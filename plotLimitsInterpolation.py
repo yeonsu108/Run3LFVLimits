@@ -11,7 +11,7 @@ gROOT.ProcessLine(".x setTDRStyle.C")
 parser = argparse.ArgumentParser(description='Store limits inside a json file and plot them if required (one bin per category).')
 parser.add_argument('-limitfolder', dest='limitfolder', default='./datacards', type=str, help='Folder where ct and ut combine output folders are stored')
 parser.add_argument('--unblind', dest='unblind', action='store_true', default=False, help='Display or not the observed limit. Disabled by default.')
-parser.add_argument('--lumi', dest='lumi', type=str, default='138', help='Luminosity to display on the plot.')
+parser.add_argument('--lumi', dest='lumi', type=str, default='172', help='Luminosity to display on the plot.')
 parser.add_argument('--pas', dest='pas', type=bool, default=True, help='To present Preliminary label')
 
 options = parser.parse_args()
@@ -180,7 +180,8 @@ for signal_lorentz in signal_lorentz_dict:
 
 # Axis style
 xAxis = p1.GetXaxis()
-xAxis.SetTitle("C_{tu#mu#tau}/#Lambda^{2} (TeV^{-2})")
+#xAxis.SetTitle("C_{tu#mu#tau}/#Lambda^{2} (TeV^{-2})")
+xAxis.SetTitle("C_{tue#tau}/#Lambda^{2} (TeV^{-2})")
 xAxis.SetLabelSize(20)
 xAxis.SetLabelFont(43)
 xAxis.SetLabelOffset(0.007)
@@ -189,7 +190,8 @@ xAxis.SetTitleOffset(1.0)
 xAxis.SetTitleSize(22)
 xAxis.SetTickLength(0.03)
 yAxis = p1.GetYaxis()
-yAxis.SetTitle("C_{tc#mu#tau}/#Lambda^{2} (TeV^{-2})")
+#yAxis.SetTitle("C_{tc#mu#tau}/#Lambda^{2} (TeV^{-2})")
+yAxis.SetTitle("C_{tce#tau}/#Lambda^{2} (TeV^{-2})")
 yAxis.SetLabelSize(20)
 yAxis.SetLabelFont(43)
 yAxis.SetLabelOffset(0.012)
@@ -207,7 +209,7 @@ latexLabel.SetNDC()
 latexLabel.SetTextFont(62) # helvetica
 latexLabel.SetTextSize(0.8 * margin_top)
 latexLabel.SetTextAlign(33)
-latexLabel.DrawLatex(1 - margin_right, 1 - 0.05 * margin_top, '%s fb^{-1} (13 TeV)'%(options.lumi))
+latexLabel.DrawLatex(1 - margin_right, 1 - 0.05 * margin_top, '%s fb^{-1} (13.6 TeV)'%(options.lumi))
 #CMS
 latexLabel.SetTextFont(62) # helvetica bold face
 latexLabel.SetTextSize(0.9 * margin_top)
@@ -316,7 +318,8 @@ for signal_lorentz in signal_lorentz_dict:
 
 # Axis style
 xAxis = p2.GetXaxis()
-xAxis.SetTitle("B(t#rightarrow #mu#tau u) #times 10^{-6}")
+#xAxis.SetTitle("B(t#rightarrow #mu#tau u) #times 10^{-6}")
+xAxis.SetTitle("B(t#rightarrow e#tau u) #times 10^{-6}")
 xAxis.SetLabelSize(20)
 xAxis.SetLabelFont(43)
 xAxis.SetLabelOffset(0.007)
@@ -325,7 +328,8 @@ xAxis.SetTitleOffset(1.0)
 xAxis.SetTitleSize(22)
 xAxis.SetTickLength(0.03)
 yAxis = p2.GetYaxis()
-yAxis.SetTitle("B(t#rightarrow #mu#tau c) #times 10^{-6}")
+#yAxis.SetTitle("B(t#rightarrow #mu#tau c) #times 10^{-6}")
+yAxis.SetTitle("B(t#rightarrow e#tau c) #times 10^{-6}")
 yAxis.SetLabelSize(20)
 yAxis.SetLabelFont(43)
 yAxis.SetLabelOffset(0.012)
@@ -343,7 +347,7 @@ latexLabel.SetNDC()
 latexLabel.SetTextFont(62) # helvetica
 latexLabel.SetTextSize(0.8 * margin_top)
 latexLabel.SetTextAlign(33)
-latexLabel.DrawLatex(1 - margin_right, 1 - 0.05 * margin_top, '%s fb^{-1} (13 TeV)'%(options.lumi))
+latexLabel.DrawLatex(1 - margin_right, 1 - 0.05 * margin_top, '%s fb^{-1} (13.6 TeV)'%(options.lumi))
 #CMS
 latexLabel.SetTextFont(62) # helvetica bold face
 latexLabel.SetTextSize(0.9 * margin_top)
